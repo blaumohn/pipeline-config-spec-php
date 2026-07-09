@@ -87,6 +87,22 @@ final class PreviewResolveMatrixTest extends TestCase
         self::assertSame('kontakt@example.test', $compiled['values']['SMTP_FROM_EMAIL'] ?? null);
     }
 
+    public function testUnfilledVarsForPipelineGroupsGapsWithMeta(): void
+    {
+        $root = $this->createRoot();
+        $this->writePreviewConfig($root, includeCredentials: false);
+        $service = new PipelineConfig($root);
+
+        $missing = $service->unfilledVarsForPipeline('preview');
+
+        self::assertArrayHasKey('sftp', $missing);
+        self::assertArrayHasKey('SFTP_HOST', $missing['sftp']);
+        self::assertArrayNotHasKey('SFTP_SERVER_DIR', $missing['sftp']);
+        self::assertArrayHasKey('smtp', $missing);
+        self::assertArrayHasKey('SMTP_PASS', $missing['smtp']);
+        self::assertArrayNotHasKey('SMTP_FROM_EMAIL', $missing['smtp']);
+    }
+
     private function createRoot(): string
     {
         $root = Path::join(sys_get_temp_dir(), 'config-preview-' . bin2hex(random_bytes(6)));

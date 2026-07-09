@@ -58,6 +58,14 @@ final class ConfigCompiler
         return array_values(array_filter($vars, $this->isCliVar(...)));
     }
 
+    /** @return list<string> */
+    public function unfilledVars(string $pipeline): array
+    {
+        $this->assertValidPipeline($pipeline);
+        $snapshot = $this->buildSnapshot($pipeline, []);
+        return $this->policy->unfilledVars($this->manifest->pipeline($pipeline), $snapshot);
+    }
+
     public function phaseNames(): array
     {
         return $this->manifest->phaseNames();

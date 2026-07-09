@@ -7,13 +7,43 @@ namespace PipelineConfigSpec\Internal;
  */
 final class ConfigPolicy
 {
+    /** @return list<string> */
+    public function missingVars(ManifestPipeline $pipeline, ConfigSnapshot $snapshot): array
+    {
+        $missing = [];
+        foreach ($pipeline->vars() as $var) {
+            if (!array_key_exists($var, $snapshot->values())) {
+                $missing[] = $var;
+            }
+        }
+        return $missing;
+    }
+
+    /**
+     * Variablen ohne nutzbaren Wert (fehlt oder leer) — fuer Vorlagen-Generierung,
+     * kein Ersatz fuer die harte Pruefung in validateSnapshot() (V-01/V-02).
+     * @return list<string>
+     */
+    public function unfilledVars(ManifestPipeline $pipeline, ConfigSnapshot $snapshot): array
+    {
+        $unfilled = [];
+        foreach ($pipeline->vars() as $var) {
+            $value = $snapshot->values()[$var] ?? null;
+            if ($value === null || $value === '') {
+                $unfilled[] = $var;
+            }
+        }
+        return $unfilled;
+    }
+
     public function validateSnapshot(ManifestPipeline $pipeline, ConfigSnapshot $snapshot): array
     {
         $errors = [];
         $pipelineVars = array_flip($pipeline->vars());
+        $missingVars = array_flip($this->missingVars($pipeline, $snapshot));
 
         foreach ($pipeline->vars() as $var) {
-            if (!array_key_exists($var, $snapshot->values())) {
+            if (isset($missingVars[$var])) {
                 $errors[] = "Fehlende Pflicht-Variable: {$var}";
                 continue;
             }

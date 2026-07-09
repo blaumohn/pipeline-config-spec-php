@@ -4,6 +4,7 @@ namespace PipelineConfigSpec;
 
 use PipelineConfigSpec\Internal\ConfigCompiler;
 use PipelineConfigSpec\Internal\ConfigSnapshot;
+use PipelineConfigSpec\Internal\Manifest;
 use Symfony\Component\Filesystem\Path;
 
 final class PipelineConfig
@@ -52,6 +53,24 @@ final class PipelineConfig
         return $data;
     }
 
+    /** @return array<string, array<string, array{desc?: ?string, notes?: ?string, example?: ?string}>> */
+    public function unfilledVarsForPipeline(string $pipeline): array
+    {
+        $unfilled = array_flip($this->compiler()->unfilledVars($pipeline));
+        $manifest = $this->manifest();
+        $meta = $manifest->variableMeta();
+
+        $result = [];
+        foreach ($manifest->groupedVariableNames() as $group => $vars) {
+            foreach ($vars as $var) {
+                if (isset($unfilled[$var])) {
+                    $result[$group][$var] = $meta[$var];
+                }
+            }
+        }
+        return $result;
+    }
+
     private function describeSnapshot(string $pipeline, string $phase, ConfigSnapshot $snapshot): array
     {
         $contextData = [
@@ -81,6 +100,11 @@ final class PipelineConfig
     {
         $compiler = new ConfigCompiler($this->rootPath, $this->configDir);
         return $compiler;
+    }
+
+    private function manifest(): Manifest
+    {
+        return new Manifest($this->rootPath, $this->configDir);
     }
 
     private function normalizeConfigDir(string $configDir): string

@@ -31,6 +31,17 @@ final class ValidationSpecTest extends TestCase
         self::assertContains('Fehlende Pflicht-Variable: APP_URL', $errors);
     }
 
+    /** @see SPEC.md V-01 */
+    public function testV01_MissingVarsListsOnlyMissing(): void
+    {
+        $pipeline = new ManifestPipeline(['runtime' => ['APP_URL', 'APP_PORT']], []);
+        $snapshot = new ConfigSnapshot(['APP_PORT' => '8080'], ['APP_PORT' => 'file'], []);
+
+        $missing = (new ConfigPolicy())->missingVars($pipeline, $snapshot);
+
+        self::assertSame(['APP_URL'], $missing);
+    }
+
     /** @see SPEC.md V-02 */
     public function testV02_EmptyValueFails(): void
     {

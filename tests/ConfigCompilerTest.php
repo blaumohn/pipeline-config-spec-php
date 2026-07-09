@@ -183,6 +183,61 @@ final class ConfigCompilerTest extends TestCase
         $compiler->resolve('dev', 'runtime');
     }
 
+    public function testUnfilledVarsListsVarsNotCoveredByDefaultOrFile(): void
+    {
+        $root = $this->createRoot();
+        $this->writeManifest($root, [
+            'variable-groups' => [
+                'app'  => ['APP_URL' => [], 'APP_PORT' => ['default' => '8080']],
+                'sftp' => ['SFTP_HOST' => []],
+            ],
+            'phases' => [
+                'runtime' => ['app' => '*'],
+                'deploy'  => ['sftp' => '*'],
+            ],
+            'pipelines' => ['prod' => []],
+        ]);
+        $this->writeYaml($root, Path::join('pipeline-config', 'prod.yaml'), Yaml::dump([
+            'app' => ['APP_URL' => 'https://example.test'],
+        ]));
+
+        $compiler = new ConfigCompiler($root);
+
+        self::assertSame(['SFTP_HOST'], $compiler->unfilledVars('prod'));
+    }
+
+    public function testUnfilledVarsCountsEmptyValueAsUnfilled(): void
+    {
+        $root = $this->createRoot();
+        $this->writeManifest($root, [
+            'variable-groups' => [
+                'app' => ['APP_URL' => []],
+            ],
+            'phases' => [
+                'runtime' => ['app' => '*'],
+            ],
+            'pipelines' => ['prod' => []],
+        ]);
+        $this->writeYaml($root, Path::join('pipeline-config', 'prod.yaml'), Yaml::dump([
+            'app' => ['APP_URL' => ''],
+        ]));
+
+        $compiler = new ConfigCompiler($root);
+
+        self::assertSame(['APP_URL'], $compiler->unfilledVars('prod'));
+    }
+
+    public function testUnfilledVarsThrowsOnUnknownPipeline(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unbekannte Pipeline: deev');
+
+        $root = $this->createRoot();
+        $this->writeManifest($root, $this->manifestData());
+
+        (new ConfigCompiler($root))->unfilledVars('deev');
+    }
+
     public function testEmptyValueFails(): void
     {
         $this->expectException(\RuntimeException::class);
