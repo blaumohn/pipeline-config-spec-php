@@ -138,6 +138,25 @@ final class Manifest
         return array_keys($this->variableGroupsData());
     }
 
+    /** @return array<string, list<string>> */
+    public function groupedVariableNames(): array
+    {
+        return $this->variableGroups();
+    }
+
+    /** @return array<string, array{desc?: ?string, notes?: ?string, example?: ?string}> */
+    public function variableMeta(): array
+    {
+        $meta = [];
+        foreach ($this->variableGroupsData() as $variables) {
+            foreach ($variables as $key => $entry) {
+                $key = $this->requireString($key, 'Variablen-key fehlt');
+                $meta[$key] = $entry['meta'] ?? [];
+            }
+        }
+        return $meta;
+    }
+
     private function validateStructure(): void
     {
         $loader = new SchemaLoader();
