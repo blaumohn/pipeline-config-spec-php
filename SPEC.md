@@ -30,9 +30,24 @@ Höhere Schichten überschreiben niedrigere.
 | Priorität | Schicht                          | Quellen-Typ |
 |-----------|----------------------------------|-------------|
 | 1 (niedrigste) | Manifest-Default            | `default`   |
-| 2         | `pipeline-config/<pipeline>.yaml` | `file`     |
-| 3         | `.local/<pipeline>.yaml`         | `local`     |
+| 2         | `<pipeline-ordner>/<pipeline>.yaml` | `file`   |
+| 3         | `<site-basis>/.local/<pipeline>.yaml` | `local` |
 | 4 (höchste) | CLI-Overrides                  | `cli`       |
+
+Die Orte der Quellen sind getrennt wählbar, jeweils relativ zur Projektwurzel:
+
+| Ort              | Angabe        | Default                        | gelesene Datei                        |
+|------------------|---------------|--------------------------------|---------------------------------------|
+| Manifest-Ordner  | `configDir`   | `pipeline-config`              | `<configDir>/manifest.yaml`           |
+| Pipeline-Ordner  | `pipelineDir` | Manifest-Ordner (`configDir`)  | `<pipelineDir>/<pipeline>.yaml`       |
+| Site-Basisordner | `localBase`   | Projektwurzel                  | `<localBase>/.local/<pipeline>.yaml`  |
+
+Ohne `pipelineDir` und `localBase` gilt also: Manifest und
+`<pipeline>.yaml` liegen in `pipeline-config/`, die lokale Schicht in
+`.local/` der Projektwurzel. Ein leerer Wert (auch `/` oder `./`) bedeutet
+für `pipelineDir` den Manifest-Ordner und für `localBase` die
+Projektwurzel. Die lokale Datei liegt immer unter `.local/`, damit bleibt
+die Erkennung nach R-05 gültig. `sources` nennt den vollen gelesenen Pfad.
 
 ### R-03 Merge-Regel
 
@@ -41,9 +56,12 @@ Der Quellen-Eintrag (`sources`) wird gemeinsam mit dem Wert übernommen.
 
 ### R-04 Fehlende Datei
 
-Fehlt `pipeline-config/<pipeline>.yaml` oder `.local/<pipeline>.yaml`,
+Fehlt `<pipeline-ordner>/<pipeline>.yaml` (Default
+`pipeline-config/<pipeline>.yaml`) oder `<site-basis>/.local/<pipeline>.yaml`
+(Default `.local/<pipeline>.yaml` in der Projektwurzel),
 wird die Datei stillschweigend übersprungen. Es wird kein Fehler ausgelöst.
 Die Auflösung fährt mit den verbleibenden Schichten fort.
+Ein fehlendes `manifest.yaml` im Manifest-Ordner ist dagegen ein Fehler.
 
 ### R-05 Quellen-Typ-Erkennung
 

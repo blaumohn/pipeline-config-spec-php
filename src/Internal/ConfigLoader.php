@@ -12,11 +12,17 @@ final class ConfigLoader
 {
     private string $rootPath;
     private string $configDir;
+    private string $localBase;
 
-    public function __construct(string $rootPath, string $configDir = 'pipeline-config')
+    /**
+     * @param string      $configDir Ordner der <pipeline>.yaml relativ zu rootPath
+     * @param string|null $localBase Site-Basisordner relativ zu rootPath (.local/<pipeline>.yaml); leer = rootPath
+     */
+    public function __construct(string $rootPath, string $configDir = 'pipeline-config', ?string $localBase = null)
     {
         $this->rootPath = Path::normalize($rootPath);
         $this->configDir = $this->normalizeConfigDir($configDir);
+        $this->localBase = $this->normalizeLocalBase($localBase);
     }
 
     public function load(string $pipeline): ConfigSnapshot
@@ -76,7 +82,7 @@ final class ConfigLoader
     {
         return [
             Path::join($this->configDir, $pipeline . '.yaml'),
-            Path::join('.local', $pipeline . '.yaml'),
+            Path::join($this->localBase, '.local', $pipeline . '.yaml'),
         ];
     }
 
@@ -168,5 +174,13 @@ final class ConfigLoader
         }
         $normalized = trim(Path::normalize($configDir), '/');
         return $normalized !== '' ? $normalized : 'pipeline-config';
+    }
+
+    private function normalizeLocalBase(?string $localBase): string
+    {
+        if ($localBase === null) {
+            return '';
+        }
+        return trim(Path::canonicalize($localBase), '/');
     }
 }

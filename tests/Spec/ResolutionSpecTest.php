@@ -121,6 +121,60 @@ final class ResolutionSpecTest extends TestCase
         self::assertSame('sftp.example.test', $snapshot->values()['SFTP_HOST'] ?? null);
     }
 
+    /**
+     * Schichten 2 und 3 aus getrennt angegebenen Orten (pipelineDir, localBase),
+     * Manifest weiter aus configDir.
+     * @see SPEC.md R-02
+     */
+    public function testR02_SeparatePipelineDirAndLocalBase(): void
+    {
+        $root = $this->createRoot();
+        $this->writeManifest($root, [
+            'variable-groups' => ['app' => [
+                'APP_URL' => [],
+                'APP_NAME' => [],
+                'APP_MODE' => [],
+                'APP_PORT' => ['default' => '8080'],
+            ]],
+            'phases' => ['runtime' => ['app' => '*']],
+            'pipelines' => ['dev' => []],
+        ]);
+        $this->writeYaml($root, Path::join('pipeline-config', 'dev.yaml'), Yaml::dump([
+            'app' => ['APP_URL' => 'https://ignored.test'],
+        ]));
+        $this->writeYaml($root, Path::join('.local', 'dev.yaml'), Yaml::dump([
+            'app' => ['APP_NAME' => 'ignored'],
+        ]));
+        $this->writeYaml($root, Path::join('sites', 'demo', 'pipeline-config', 'dev.yaml'), Yaml::dump([
+            'app' => ['APP_URL' => 'https://file.test', 'APP_NAME' => 'file', 'APP_MODE' => 'file'],
+        ]));
+        $this->writeYaml($root, Path::join('sites', 'demo', '.local', 'dev.yaml'), Yaml::dump([
+            'app' => ['APP_NAME' => 'local', 'APP_MODE' => 'local'],
+        ]));
+
+        $compiler = new ConfigCompiler(
+            $root,
+            pipelineDir: 'sites/demo/pipeline-config',
+            localBase: 'sites/demo'
+        );
+        $snapshot = $compiler->resolve('dev', 'runtime', ['APP_MODE' => 'cli']);
+
+        self::assertSame('8080', $snapshot->values()['APP_PORT'] ?? null);
+        self::assertSame('default', $snapshot->sources()['APP_PORT'] ?? null);
+        self::assertSame('https://file.test', $snapshot->values()['APP_URL'] ?? null);
+        self::assertSame(
+            Path::join($root, 'sites', 'demo', 'pipeline-config', 'dev.yaml'),
+            $snapshot->sources()['APP_URL'] ?? null
+        );
+        self::assertSame('local', $snapshot->values()['APP_NAME'] ?? null);
+        self::assertSame(
+            Path::join($root, 'sites', 'demo', '.local', 'dev.yaml'),
+            $snapshot->sources()['APP_NAME'] ?? null
+        );
+        self::assertSame('cli', $snapshot->values()['APP_MODE'] ?? null);
+        self::assertSame('cli', $snapshot->sources()['APP_MODE'] ?? null);
+    }
+
     private function createRoot(): string
     {
         $root = Path::join(sys_get_temp_dir(), 'spec-resolution-' . bin2hex(random_bytes(6)));

@@ -27,5 +27,17 @@ PHP implementation of the pipeline/phase-based config spec.
 > ```php
 > $config = new PipelineConfig($rootPath, 'src/resources/pipeline-config');
 > ```
+>
+> Separate locations: manifest from `configDir`, `<pipeline>.yaml` from
+> `pipelineDir`, local layer from `<localBase>/.local/` (see SPEC R-02):
+>
+> ```php
+> $config = new PipelineConfig(
+>     $rootPath,
+>     'pipeline-config',
+>     pipelineDir: 'sites/demo/pipeline-config',
+>     localBase: 'sites/demo',
+> );
+> ```
 
 ---

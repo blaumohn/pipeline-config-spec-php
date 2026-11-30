@@ -29,9 +29,24 @@ Four layers are merged in ascending priority. Higher layers override lower ones.
 | Priority       | Layer                            | Source Type |
 |----------------|----------------------------------|-------------|
 | 1 (lowest)     | Manifest default                 | `default`   |
-| 2              | `pipeline-config/<pipeline>.yaml` | `file`     |
-| 3              | `.local/<pipeline>.yaml`         | `local`     |
+| 2              | `<pipeline-dir>/<pipeline>.yaml` | `file`      |
+| 3              | `<site-base>/.local/<pipeline>.yaml` | `local` |
 | 4 (highest)    | CLI overrides                    | `cli`       |
+
+The source locations can be chosen separately, each relative to the project root:
+
+| Location         | Setting       | Default                        | File read                             |
+|------------------|---------------|--------------------------------|---------------------------------------|
+| Manifest dir     | `configDir`   | `pipeline-config`              | `<configDir>/manifest.yaml`           |
+| Pipeline dir     | `pipelineDir` | manifest dir (`configDir`)     | `<pipelineDir>/<pipeline>.yaml`       |
+| Site base dir    | `localBase`   | project root                   | `<localBase>/.local/<pipeline>.yaml`  |
+
+Without `pipelineDir` and `localBase`, the manifest and `<pipeline>.yaml`
+live in `pipeline-config/`, and the local layer in `.local/` of the project
+root. An empty value (including `/` or `./`) means the manifest dir for
+`pipelineDir` and the project root for `localBase`. The local file always
+lives under `.local/`, so detection per R-05 stays valid. `sources` names
+the full path that was read.
 
 ### R-03 Merge Rule
 
@@ -40,9 +55,12 @@ The source entry is carried over together with the value.
 
 ### R-04 Missing File
 
-If `pipeline-config/<pipeline>.yaml` or `.local/<pipeline>.yaml` is absent,
+If `<pipeline-dir>/<pipeline>.yaml` (default
+`pipeline-config/<pipeline>.yaml`) or `<site-base>/.local/<pipeline>.yaml`
+(default `.local/<pipeline>.yaml` in the project root) is absent,
 the file is silently skipped. No error is raised.
 Resolution continues with the remaining layers.
+A missing `manifest.yaml` in the manifest dir, however, is an error.
 
 ### R-05 Source Type Detection
 

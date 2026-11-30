@@ -51,6 +51,53 @@ final class ConfigLoaderTest extends TestCase
         self::assertSame([], $snapshot->loadedFiles());
     }
 
+    public function testLoadsPipelineFileFromConfigDirAndLocalFromLocalBase(): void
+    {
+        $root = $this->createRoot();
+        $this->seedYamlFiles($root);
+        mkdir(Path::join($root, 'sites/demo/pipeline-config'), 0775, true);
+        mkdir(Path::join($root, 'sites/demo/.local'), 0775, true);
+        $this->writeYaml($root, 'sites/demo/pipeline-config/dev.yaml', "app:\n  APP_ENV: site-file\n");
+        $this->writeYaml($root, 'sites/demo/.local/dev.yaml', "app:\n  LOCAL: site-local\n");
+
+        $loader = new ConfigLoader($root, 'sites/demo/pipeline-config', localBase: 'sites/demo');
+        $snapshot = $loader->load('dev');
+
+        $pipelineFile = Path::join($root, 'sites/demo/pipeline-config/dev.yaml');
+        $localFile = Path::join($root, 'sites/demo/.local/dev.yaml');
+        self::assertSame(['APP_ENV' => 'site-file', 'LOCAL' => 'site-local'], $snapshot->values());
+        self::assertSame(['APP_ENV' => $pipelineFile, 'LOCAL' => $localFile], $snapshot->sources());
+        self::assertSame([$pipelineFile, $localFile], $snapshot->loadedFiles());
+        self::assertSame([$pipelineFile => ['app'], $localFile => ['app']], $loader->rawFileGroups('dev'));
+    }
+
+    public function testEmptyLocalBaseReadsLocalFromRoot(): void
+    {
+        foreach ([null, '', '/', './'] as $localBase) {
+            $root = $this->createRoot();
+            $this->seedYamlFiles($root);
+            mkdir(Path::join($root, 'pipeline-config/.local'), 0775, true);
+            $this->writeYaml($root, 'pipeline-config/.local/dev.yaml', "app:\n  LOCAL: fallback\n");
+
+            $snapshot = (new ConfigLoader($root, localBase: $localBase))->load('dev');
+
+            self::assertSame('local', $snapshot->values()['LOCAL'] ?? null);
+            self::assertSame(Path::join($root, '.local/dev.yaml'), $snapshot->sources()['LOCAL'] ?? null);
+        }
+    }
+
+    public function testMissingFilesInGivenLocationsAreSkipped(): void
+    {
+        $root = $this->createRoot();
+        $this->seedYamlFiles($root);
+
+        $loader = new ConfigLoader($root, 'sites/demo/pipeline-config', localBase: 'sites/demo');
+
+        self::assertSame([], $loader->load('dev')->values());
+        self::assertSame([], $loader->load('dev')->loadedFiles());
+        self::assertSame([], $loader->rawFileGroups('dev'));
+    }
+
     private function createRoot(): string
     {
         $root = Path::join(sys_get_temp_dir(), 'config-pipeline-spec-' . uniqid('', true));

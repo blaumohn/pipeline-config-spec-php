@@ -15,11 +15,16 @@ final class ConfigCompiler
     private Manifest $manifest;
     private ConfigPolicy $policy;
 
-    public function __construct(string $rootPath, string $configDir = 'pipeline-config')
-    {
+    public function __construct(
+        string $rootPath,
+        string $configDir = 'pipeline-config',
+        ?string $pipelineDir = null,
+        ?string $localBase = null
+    ) {
         $this->rootPath = Path::normalize($rootPath);
         $this->configDir = $this->normalizeConfigDir($configDir);
-        $this->loader = new ConfigLoader($this->rootPath, $this->configDir);
+        $pipelineDir = $this->normalizeOptionalDir($pipelineDir) ?? $this->configDir;
+        $this->loader = new ConfigLoader($this->rootPath, $pipelineDir, $localBase);
         $this->manifest = new Manifest($this->rootPath, $this->configDir);
         $this->policy = new ConfigPolicy();
     }
@@ -223,5 +228,14 @@ final class ConfigCompiler
         }
         $normalized = trim(Path::normalize($configDir), '/');
         return $normalized !== '' ? $normalized : 'pipeline-config';
+    }
+
+    private function normalizeOptionalDir(?string $dir): ?string
+    {
+        if ($dir === null) {
+            return null;
+        }
+        $normalized = trim(Path::canonicalize($dir), '/');
+        return $normalized !== '' ? $normalized : null;
     }
 }

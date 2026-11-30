@@ -11,11 +11,24 @@ final class PipelineConfig
 {
     private string $rootPath;
     private string $configDir;
+    private ?string $pipelineDir;
+    private ?string $localBase;
 
-    public function __construct(string $rootPath, string $configDir = 'pipeline-config')
-    {
+    /**
+     * @param string      $configDir   Manifest-Ordner relativ zu rootPath (manifest.yaml)
+     * @param string|null $pipelineDir Ordner der <pipeline>.yaml relativ zu rootPath; leer = configDir
+     * @param string|null $localBase   Site-Basisordner relativ zu rootPath (.local/<pipeline>.yaml); leer = rootPath
+     */
+    public function __construct(
+        string $rootPath,
+        string $configDir = 'pipeline-config',
+        ?string $pipelineDir = null,
+        ?string $localBase = null
+    ) {
         $this->rootPath = Path::normalize($rootPath);
         $this->configDir = $this->normalizeConfigDir($configDir);
+        $this->pipelineDir = $pipelineDir;
+        $this->localBase = $localBase;
     }
 
     public function values(string $pipeline, string $phase, array $overrides = []): array
@@ -98,7 +111,12 @@ final class PipelineConfig
 
     private function compiler(): ConfigCompiler
     {
-        $compiler = new ConfigCompiler($this->rootPath, $this->configDir);
+        $compiler = new ConfigCompiler(
+            $this->rootPath,
+            $this->configDir,
+            $this->pipelineDir,
+            $this->localBase
+        );
         return $compiler;
     }
 
